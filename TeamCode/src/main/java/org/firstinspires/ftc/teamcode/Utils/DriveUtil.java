@@ -97,4 +97,14 @@ public class DriveUtil {
 
         return drivePowers;
     }
+
+    public static DrivePowers getRobotCentricDrivePowers(Gamepad gamepad) {
+        DrivePowers drivePowers = new DrivePowers(
+                -gamepad.left_stick_y,
+                -gamepad.left_stick_x,
+                -gamepad.right_stick_x
+        );
+
+        return drivePowers;
+    }
 }

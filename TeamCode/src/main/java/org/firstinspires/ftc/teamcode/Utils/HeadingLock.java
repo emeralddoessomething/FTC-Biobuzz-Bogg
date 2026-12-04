@@ -61,10 +61,10 @@ public class HeadingLock {
     public static double odometryP = 0.01;
     public static double odometryD = 0.0005;
     public static double odometryTarget = 0.0;
-    private Pose redAudience = new Pose(59.50, 55);
-    private Pose redScoring = new Pose(59.50, 85);
-    private Pose blueAudience = new Pose(85, 55);
-    private Pose blueScoring = new Pose(85, 85);
+    private static Pose redAudience = new Pose(59.50, 55);
+    private static Pose redScoring = new Pose(59.50, 85);
+    private static Pose blueAudience = new Pose(85, 55);
+    private static Pose blueScoring = new Pose(85, 85);
     private PIDFController odometryController = new PIDFController(odometryP, 0, odometryD, 0);
     public HeadingLock(HardwareMap hardwareMap, Follower follower) {
         this.follower = follower;
@@ -258,6 +258,37 @@ public class HeadingLock {
         }
 
         Pose current = follower.pose();
+        Pose smallest = null;
+
+        double smallestDistance = Double.MAX_VALUE;
+
+        for(Pose selected : possiblePoses) {
+            if(selected.distance(current) < smallestDistance) {
+                smallestDistance = selected.distance(current);
+                smallest = selected;
+            }
+        }
+
+        return smallest;
+    }
+
+    public static Pose findNearestPose(TransferClass.Alliance alliance, Pose currentPose) {
+        ArrayList<Pose> possiblePoses = new ArrayList<Pose>();
+
+        if (alliance == TransferClass.Alliance.RED) {
+            possiblePoses.add(redAudience);
+            possiblePoses.add(redScoring);
+        } else if (alliance == TransferClass.Alliance.BLUE) {
+            possiblePoses.add(blueAudience);
+            possiblePoses.add(blueScoring);
+        } else {
+            possiblePoses.add(redAudience);
+            possiblePoses.add(redScoring);
+            possiblePoses.add(blueAudience);
+            possiblePoses.add(blueScoring);
+        }
+
+        Pose current = currentPose;
         Pose smallest = null;
 
         double smallestDistance = Double.MAX_VALUE;

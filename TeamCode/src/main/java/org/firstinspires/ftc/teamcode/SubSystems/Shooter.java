@@ -3,42 +3,79 @@ package org.firstinspires.ftc.teamcode.SubSystems;
 import static com.pedropathing.utils.Utils.clamp;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.seattlesolvers.solverslib.util.InterpLUT;
+import com.seattlesolvers.solverslib.util.LUT;
 
+import org.firstinspires.ftc.teamcode.SubSystems.AutoTeleOpTransfer.TransferClass;
+import org.firstinspires.ftc.teamcode.Utils.HeadingLock;
 import org.firstinspires.ftc.teamcode.Utils.PIDFController;
 
 import dev.frozenmilk.dairy.cachinghardware.CachingDcMotorEx;
 
 @Configurable
 public class Shooter {
-    private DcMotorEx flywheel;
+    private InterpLUT rampLut = new InterpLUT();
+    private DcMotorEx upperFlywheel;
+    private DcMotorEx lowerFlywheel;
     private PIDFController controller;
     private double targetRpm;
     private double currentRpm;
     private double pprAtOutputShaft;
 
-    public static double p = 0.002;
+    private Servo rampServo;
+    public static double rampBottomPositionalLimit = 0.0;
+    public static double rampTopPositionalLimit = 0.0;
+    private double rampPosition = 0.0;
+
+    public static double p = 0.1;
     public static double i = 0.0;
     public static double d = 0.0;
-    public static double f = 0.000195;
+    public static double f = 0.0;
 
     public Shooter(HardwareMap hardwareMap) {
-        String hardwareMapName = "flywheel";
-        DcMotorEx.Direction direction = DcMotorSimple.Direction.FORWARD;
+        String upperHardwareMapName = "upperFlywheel";
+        DcMotorEx.Direction upperDirection = DcMotorSimple.Direction.FORWARD;
+
+        String lowerHardwareMapName = "lowerFlywheel";
+        DcMotorEx.Direction lowerDirection = DcMotorSimple.Direction.REVERSE;
+
         DcMotorEx.ZeroPowerBehavior zeroPowerBehavior = DcMotor.ZeroPowerBehavior.FLOAT;
         pprAtOutputShaft = 28; // 6k rpm
 
-        flywheel = hardwareMap.get(DcMotorEx.class, hardwareMapName);
-//        flywheel = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, hardwareMapName));
-        flywheel.setDirection(direction);
-        flywheel.setZeroPowerBehavior(zeroPowerBehavior);
-        flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        flywheel.setMotorEnable();
+        String rampHardwareMapName = "ramp";
+        rampServo.scaleRange(rampBottomPositionalLimit, rampTopPositionalLimit);
+
+        upperFlywheel = hardwareMap.get(DcMotorEx.class, upperHardwareMapName);
+//        upperFlywheel = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, upperHardwareMapName));
+        upperFlywheel.setDirection(upperDirection);
+        upperFlywheel.setZeroPowerBehavior(zeroPowerBehavior);
+
+        lowerFlywheel = hardwareMap.get(DcMotorEx.class, lowerHardwareMapName);
+//        lowerFlywheel = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, lowerHardwareMapName));
+        lowerFlywheel.setDirection(lowerDirection);
+        lowerFlywheel.setZeroPowerBehavior(zeroPowerBehavior);
 
         controller = new PIDFController(p, i, d, f);
+
+        // todo - lut
+//        rampLut.add();
+//        rampLut.add();
+//        rampLut.add();
+//        rampLut.add();
+//        rampLut.add();
+//        rampLut.add();
+//        rampLut.add();
+//        rampLut.add();
+//        rampLut.add();
+//        rampLut.add();
+//
+//        rampLut.createLUT();
     }
 
     public void setTargetRpm(double targetRpm) {
@@ -64,20 +101,58 @@ public class Shooter {
 
     public void update() {
         calculateRpm();
-        double controlerOutput = controller.update(currentRpm, targetRpm);
-        flywheel.setPower(clamp(controlerOutput, 0, 1));
+        double controllerOutput = clamp(controller.update(currentRpm, targetRpm), 0, 1);
+        upperFlywheel.setPower(controllerOutput);
+        lowerFlywheel.setPower(controllerOutput);
     }
 
     private void calculateRpm() {
-        currentRpm = (flywheel.getVelocity() / pprAtOutputShaft) * 60;
+        double upperRpm = (upperFlywheel.getVelocity() / pprAtOutputShaft) * 60;
+        double lowerRpm = (lowerFlywheel.getVelocity() / pprAtOutputShaft) * 60;
+
+        currentRpm = (upperRpm + lowerRpm)/2;
     }
 
     public void updateControllerConstants() {
         controller.setPIDF(p, i, d, f);
     }
 
-    public DcMotorEx getMotorObject() {
-        return flywheel;
+    public void setRampPosition(double position) {
+        rampPosition = position;
+        rampServo.setPosition(rampPosition);
+    }
+
+    public void setRampPosition() {
+        rampServo.setPosition(rampPosition);
+    }
+
+    public double getRampPosition() {
+        return rampPosition;
+    }
+
+    public void automaticRampUpdate(Pose currentPose) {
+        Pose closestHive = HeadingLock.findNearestPose(TransferClass.alliance, currentPose);
+
+        double distanceInchesToHive = currentPose.distance(closestHive);
+        double rampPosition = rampLut.get(distanceInchesToHive);
+
+        this.rampPosition = rampPosition;
+        rampServo.setPosition(rampPosition);
+    }
+
+    public Servo getRampServo() {
+        return rampServo;
+    }
+
+    public DcMotorEx getMotorObject(int index) {
+        switch(index) {
+            case 0:
+                return upperFlywheel;
+            case 1:
+                return lowerFlywheel;
+        }
+
+        return null;
     }
     public PIDFController getControllerObject() {return controller;}
 }
