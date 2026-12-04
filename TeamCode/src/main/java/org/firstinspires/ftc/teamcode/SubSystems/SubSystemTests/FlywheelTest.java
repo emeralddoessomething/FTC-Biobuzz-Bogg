@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.SubSystems.Transfer;
 import org.firstinspires.ftc.teamcode.Utils.Toggle;
 
 //@Disabled
-@TeleOp(name = "Flywheel Test", group = "Tests")
+@TeleOp(name = "Combined Flywheel Test", group = "Tests")
 public class FlywheelTest extends OpMode {
     Shooter shooter;
     JoinedTelemetry joinedTelemetry;
