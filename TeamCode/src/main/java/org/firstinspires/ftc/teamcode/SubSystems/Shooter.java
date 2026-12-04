@@ -122,6 +122,13 @@ public class Shooter {
         rampServo.setPosition(rampPosition);
     }
 
+    public void bumpRampPosition(double bumpAmount) { // todo - test, make sure these limits are correct for keeping the rampPosition double correct
+        if(!((rampPosition + bumpAmount) < rampBottomPositionalLimit || (rampPosition + bumpAmount) > rampTopPositionalLimit)) {
+            rampPosition += bumpAmount;
+            rampServo.setPosition(rampPosition);
+        }
+    }
+
     public void setRampPosition() {
         rampServo.setPosition(rampPosition);
     }
