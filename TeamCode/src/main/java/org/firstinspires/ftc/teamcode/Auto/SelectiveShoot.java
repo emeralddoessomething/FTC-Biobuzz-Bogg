@@ -50,8 +50,6 @@ public class SelectiveShoot extends OpMode {
     private Wait wait = new Wait();
     private int step = 0;
 
-    private boolean thing = true;
-
     private boolean aprilTagWaitStarted = false;
     private boolean expectedAprilTagFound = false;
 
@@ -156,8 +154,6 @@ public class SelectiveShoot extends OpMode {
 
     private void pickRoute() {
         SelectiveShoot.Alliance alliance = prompter.get("alliance");
-
-        thing = prompter.get("aprilTagOtherSide");
 
         if (alliance == SelectiveShoot.Alliance.RED) {
             TransferClass.alliance = TransferClass.Alliance.RED;
@@ -473,22 +469,13 @@ public class SelectiveShoot extends OpMode {
                 }
                 break;
             case 8:
-                if (!follower.isBusy()) {
-                    if(thing) {
-                        nextStep(999);
-                    }
+                if (!follower.isBusy() && follower.tangentialVelocity() <= 0.05) { // todo - change velocity? in/s
                     if (shooter.isReady()) {
                         telemetry.addLine("Shooting... (Running transfer and intake)");
                         transfer.setMotorState(Transfer.MotorState.FORWARD);
                         intake.setState(Intake.State.INTAKE);
                         nextStep();
                     }
-                }
-                break;
-            case 999:
-                if(wait.waitSeconds(3)) {
-                    thing = false;
-                    nextStep(8);
                 }
                 break;
             case 9:
