@@ -17,12 +17,6 @@ import com.skeletonarmy.marrow.prompts.OptionPrompt;
 import com.skeletonarmy.marrow.prompts.Prompter;
 import com.skeletonarmy.marrow.prompts.ValuePrompt;
 import com.skeletonarmy.marrow.weaver.HeadingPolicy;
-import com.skeletonarmy.marrow.weaver.PathConfig;
-import com.skeletonarmy.marrow.weaver.PathResult;
-import com.skeletonarmy.marrow.weaver.PedroPathingConverter;
-import com.skeletonarmy.marrow.weaver.Weaver;
-import com.skeletonarmy.marrow.zones.Point;
-import com.skeletonarmy.marrow.zones.PolygonZone;
 
 import org.firstinspires.ftc.teamcode.Pedro.Constants;
 import org.firstinspires.ftc.teamcode.SubSystems.AutoTeleOpTransfer.TransferClass;
@@ -32,13 +26,12 @@ import org.firstinspires.ftc.teamcode.SubSystems.Transfer;
 import org.firstinspires.ftc.teamcode.TurtleTracer.GardenPaths;
 import org.firstinspires.ftc.teamcode.TurtleTracer.ParkingPaths;
 import org.firstinspires.ftc.teamcode.Utils.HeadingLock;
-import org.firstinspires.ftc.teamcode.Utils.HtmlTelemetryUtil;
 import org.firstinspires.ftc.teamcode.Utils.Prism.GoBildaPrismDriver;
 import org.firstinspires.ftc.teamcode.Utils.Round;
 import org.firstinspires.ftc.teamcode.Utils.Wait;
+import org.firstinspires.ftc.teamcode.Utils.WeaverUtil;
 import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
 
 import java.util.ArrayDeque;
 import java.util.List;
@@ -49,7 +42,7 @@ import java.util.Queue;
 @Autonomous(name = "Selective Shoot", group = "Auto")
 public class SelectiveShoot extends OpMode {
     private Follower follower;
-    private Weaver weaver;
+    private WeaverUtil weaverUtil;
     private Queue<Path> pathQueue = new ArrayDeque<>();
     private ElapsedTime delayTimer;
     private ElapsedTime autoTimer;
@@ -82,9 +75,6 @@ public class SelectiveShoot extends OpMode {
     private Pose redScoringShoot = poseFactory.of(60, 108, -90);
     private Pose blueScoringShoot = poseFactory.of(84, 108, -90); // up by default
 
-    private PolygonZone hiveRedSide = new PolygonZone(new Point(46.5, 92), new Point(46.5, 52), new Point(49, 52), new Point(49, 92));
-    private PolygonZone hiveBlueSide = new PolygonZone(new Point(95, 92), new Point(95, 52), new Point(97.5, 52), new Point(97.5, 92));
-
     Prompter prompter;
 
     enum Alliance {
@@ -114,14 +104,7 @@ public class SelectiveShoot extends OpMode {
 
         follower = Constants.create(hardwareMap);
 
-        double robotWidth = 18; // Inches
-        double robotLength = 18; // Inches
-        double clearance = 2; // Inches
-
-        Weaver.setConfig(new PathConfig()
-            .robotWidth(robotWidth)
-            .robotHeight(robotLength)
-            .clearance(clearance));
+        weaverUtil = new WeaverUtil(18, 18);
 
         intake = new Intake(hardwareMap);
         shooter = new Shooter(hardwareMap);
@@ -248,7 +231,7 @@ public class SelectiveShoot extends OpMode {
                 if (pos == BluePositions.BLUE_AUDIENCE_DEFAULT_DOWN) {
                     pathQueue.offer(park == BlueParking.BLUE_CORNER_PARKING ? ParkingPaths.blueAudienceToCornerBluePark : ParkingPaths.blueAudienceToExposedBluePark);
                 } else if (pos == BluePositions.BLUE_SCORING_DEFAULT_UP) {
-                    pathQueue.offer(park == BlueParking.BLUE_CORNER_PARKING ? ParkingPaths.blueScoringToCornerBluePark : ParkingPaths.blueScoringToExposedBluePark);
+                    pathQueue.offer(park == BlueParking.BLUE_CORNER_PARKING ? ParkingPaths.blueAudienceToCornerBluePark : ParkingPaths.blueAudienceToExposedBluePark);
                 }
             }
         }
@@ -422,18 +405,18 @@ public class SelectiveShoot extends OpMode {
                     List<AprilTagDetection> detectionsAgain = headingLock.getAprilTagProcessor().getDetections();
                     String expectedClusterNameAgain = getExpectedAprilTagClusterName();
 
-                        if (detectionsAgain != null) {
-                            for (AprilTagDetection detection : detectionsAgain) {
-                                if (detection instanceof AprilTagClusterDetection) {
-                                    AprilTagClusterDetection cluster = (AprilTagClusterDetection) detection;
+                    if (detectionsAgain != null) {
+                        for (AprilTagDetection detection : detectionsAgain) {
+                            if (detection instanceof AprilTagClusterDetection) {
+                                AprilTagClusterDetection cluster = (AprilTagClusterDetection) detection;
 
-                                    if (cluster.metadata != null && expectedClusterNameAgain.equalsIgnoreCase(cluster.metadata.name) && detection.ftcPose != null && Math.abs(detection.ftcPose.roll) < 90.0) {
-                                        hiveTipped = false;
-                                        break;
-                                    }
+                                if (cluster.metadata != null && expectedClusterNameAgain.equalsIgnoreCase(cluster.metadata.name) && detection.ftcPose != null && Math.abs(detection.ftcPose.roll) < 90.0) {
+                                    hiveTipped = false;
+                                    break;
                                 }
                             }
                         }
+                    }
                 } else {
                     hiveTipped = false;
                 }
@@ -447,136 +430,40 @@ public class SelectiveShoot extends OpMode {
                         SelectiveShoot.BluePositions pos = prompter.get("position");
 
                         if (pos == BluePositions.BLUE_AUDIENCE_DEFAULT_DOWN) {
-                            pathQueue.offer(
-                                PedroPathingConverter.toPath(Weaver.builder()
-                                    .start(new Point(follower.pose().x(), follower.pose().y(), follower.pose().heading()))
-                                    .addTarget(new Point(blueScoringShoot.x(), blueScoringShoot.y(), Math.toRadians(-90)), HeadingPolicy.LOCKED)
-                                    .addObstacle(hiveRedSide)
-                                    .addObstacle(hiveBlueSide)
-                                    .build()
-                                )
-                            );
+                            pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(follower.pose(), blueScoringShoot, HeadingPolicy.LOCKED));
 
                             if (prompter.get("parkingPosition") == BlueParking.BLUE_EXPOSED_PARKING) {
-                                pathQueue.offer(
-                                    PedroPathingConverter.toPath(Weaver.builder()
-                                        .start(new Point(blueScoringShoot.x(), blueScoringShoot.y(), Math.toRadians(-90)))
-                                        .addTarget(new Point(exposedBluePark.x(), exposedBluePark.y()))
-                                        .addObstacle(hiveRedSide)
-                                        .addObstacle(hiveBlueSide)
-                                        .build()
-                                    )
-                                );
+                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(blueScoringShoot, exposedBluePark, HeadingPolicy.LOCKED));
                             } else if (prompter.get("parkingPosition") == BlueParking.BLUE_CORNER_PARKING) {
-                                pathQueue.offer(
-                                    PedroPathingConverter.toPath(Weaver.builder()
-                                        .start(new Point(blueScoringShoot.x(), blueScoringShoot.y(), Math.toRadians(-90)))
-                                        .addTarget(new Point(cornerBluePark.x(), cornerBluePark.y()))
-                                        .addObstacle(hiveRedSide)
-                                        .addObstacle(hiveBlueSide)
-                                        .build()
-                                    )
-                                );
+                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(blueScoringShoot, cornerBluePark, HeadingPolicy.LOCKED));
                             }
                         } else if (pos == BluePositions.BLUE_SCORING_DEFAULT_UP) {
-                            pathQueue.offer(
-                                PedroPathingConverter.toPath(Weaver.builder()
-                                    .start(new Point(follower.pose().x(), follower.pose().y(), follower.pose().heading()))
-                                    .addTarget(new Point(blueAudienceShoot.x(), blueAudienceShoot.y(), Math.toRadians(90)), HeadingPolicy.LOCKED)
-                                    .addObstacle(hiveRedSide)
-                                    .addObstacle(hiveBlueSide)
-                                    .build()
-                                )
-                            );
+                            pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(follower.pose(), blueAudienceShoot, HeadingPolicy.LOCKED));
 
                             if (prompter.get("parkingPosition") == BlueParking.BLUE_EXPOSED_PARKING) {
-                                pathQueue.offer(
-                                    PedroPathingConverter.toPath(Weaver.builder()
-                                        .start(new Point(blueAudienceShoot.x(), blueAudienceShoot.y(), Math.toRadians(90)))
-                                        .addTarget(new Point(exposedBluePark.x(), exposedBluePark.y()))
-                                        .addObstacle(hiveRedSide)
-                                        .addObstacle(hiveBlueSide)
-                                        .build()
-                                    )
-                                );
+                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(blueAudienceShoot, exposedBluePark, HeadingPolicy.LOCKED));
                             } else if (prompter.get("parkingPosition") == BlueParking.BLUE_CORNER_PARKING) {
-                                pathQueue.offer(
-                                    PedroPathingConverter.toPath(Weaver.builder()
-                                        .start(new Point(blueAudienceShoot.x(), blueAudienceShoot.y(), Math.toRadians(90)))
-                                        .addTarget(new Point(cornerBluePark.x(), cornerBluePark.y()))
-                                        .addObstacle(hiveRedSide)
-                                        .addObstacle(hiveBlueSide)
-                                        .build()
-                                    )
-                                );
+                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(blueAudienceShoot, cornerBluePark, HeadingPolicy.LOCKED));
                             }
                         }
                     } else if (prompter.get("alliance") == SelectiveShoot.Alliance.RED) {
                         SelectiveShoot.RedPositions pos = prompter.get("position");
 
                         if (pos == RedPositions.RED_AUDIENCE_DEFAULT_UP) {
-                            pathQueue.offer(
-                                PedroPathingConverter.toPath(Weaver.builder()
-                                    .start(new Point(follower.pose().x(), follower.pose().y(), follower.pose().heading()))
-                                    .addTarget(new Point(redScoringShoot.x(), redScoringShoot.y(), Math.toRadians(-90)), HeadingPolicy.LOCKED)
-                                    .addObstacle(hiveRedSide)
-                                    .addObstacle(hiveBlueSide)
-                                    .build()
-                                )
-                            );
+                            pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(follower.pose(), redScoringShoot, HeadingPolicy.LOCKED));
 
                             if (prompter.get("parkingPosition") == RedParking.RED_EXPOSED_PARKING) {
-                                pathQueue.offer(
-                                    PedroPathingConverter.toPath(Weaver.builder()
-                                        .start(new Point(redScoringShoot.x(), redScoringShoot.y(), Math.toRadians(-90)))
-                                        .addTarget(new Point(exposedRedPark.x(), exposedRedPark.y()))
-                                        .addObstacle(hiveRedSide)
-                                        .addObstacle(hiveBlueSide)
-                                        .build()
-                                    )
-                                );
+                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(redScoringShoot, exposedRedPark, HeadingPolicy.LOCKED));
                             } else if (prompter.get("parkingPosition") == RedParking.RED_CORNER_PARKING) {
-                                pathQueue.offer(
-                                    PedroPathingConverter.toPath(Weaver.builder()
-                                        .start(new Point(redScoringShoot.x(), redScoringShoot.y(), Math.toRadians(-90)))
-                                        .addTarget(new Point(cornerRedPark.x(), cornerRedPark.y()))
-                                        .addObstacle(hiveRedSide)
-                                        .addObstacle(hiveBlueSide)
-                                        .build()
-                                    )
-                                );
+                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(redScoringShoot, cornerRedPark, HeadingPolicy.LOCKED));
                             }
                         } else if (pos == RedPositions.RED_SCORING_DEFAULT_DOWN) {
-                            pathQueue.offer(
-                                PedroPathingConverter.toPath(Weaver.builder()
-                                    .start(new Point(follower.pose().x(), follower.pose().y(), follower.pose().heading()))
-                                    .addTarget(new Point(redAudienceShoot.x(), redAudienceShoot.y(), Math.toRadians(90)), HeadingPolicy.LOCKED)
-                                    .addObstacle(hiveRedSide)
-                                    .addObstacle(hiveBlueSide)
-                                    .build()
-                                )
-                            );
+                            pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(follower.pose(), redAudienceShoot, HeadingPolicy.LOCKED));
 
                             if (prompter.get("parkingPosition") == RedParking.RED_EXPOSED_PARKING) {
-                                pathQueue.offer(
-                                    PedroPathingConverter.toPath(Weaver.builder()
-                                        .start(new Point(redAudienceShoot.x(), redAudienceShoot.y(), Math.toRadians(90)))
-                                        .addTarget(new Point(exposedRedPark.x(), exposedRedPark.y()))
-                                        .addObstacle(hiveRedSide)
-                                        .addObstacle(hiveBlueSide)
-                                        .build()
-                                    )
-                                );
+                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(redAudienceShoot, exposedRedPark, HeadingPolicy.LOCKED));
                             } else if (prompter.get("parkingPosition") == RedParking.RED_CORNER_PARKING) {
-                                pathQueue.offer(
-                                    PedroPathingConverter.toPath(Weaver.builder()
-                                        .start(new Point(redAudienceShoot.x(), redAudienceShoot.y(), Math.toRadians(90)))
-                                        .addTarget(new Point(cornerRedPark.x(), cornerRedPark.y()))
-                                        .addObstacle(hiveRedSide)
-                                        .addObstacle(hiveBlueSide)
-                                        .build()
-                                    )
-                                );
+                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(redAudienceShoot, cornerRedPark, HeadingPolicy.LOCKED));
                             }
                         }
                     }
@@ -622,14 +509,7 @@ public class SelectiveShoot extends OpMode {
         }
 
         if(autoTimer.seconds() >= 25 && (boolean) prompter.get("timeAutoPark") && step != -2 && getSelectedParkingPose().distance(follower.pose()) > 5) {
-            PathResult result = Weaver.builder()
-                .start(new Point(follower.pose().x(), follower.pose().y(), follower.pose().heading()))
-                .addTarget(new Point(getSelectedParkingPose().x(), getSelectedParkingPose().y()))
-                .addObstacle(hiveRedSide)
-                .addObstacle(hiveBlueSide)
-                .build();
-
-            follower.follow(PedroPathingConverter.toPath(result));
+            follower.follow(weaverUtil.returnPathAvoidingHiveBase(follower.pose(), getSelectedParkingPose(), HeadingPolicy.LOCKED));
             nextStep(-2);
         }
     }
