@@ -140,6 +140,7 @@ public class BoggTeleop extends OpMode {
 
         follower.update();
         shooter.update();
+        shooter.automaticRampUpdate(follower.pose());
 
         headingLockToggle.update(gamepad1.right_stick_button); // todo - change
         if(headingLockToggle.isEnabled()) {
@@ -221,12 +222,29 @@ public class BoggTeleop extends OpMode {
             shooter.bumpRpm(-100);
         }
 
+        // How ramp adjustment works -> call automatic ramp update every
+        // loop, and manual ramp control is dictated by this adjustment factor.
+        // It will constantly add this value (can be negative) to the result of
+        // calling the automatic update, which will then be applied to the servo.
+        if(gamepad2.dpadUpWasPressed()) { // Ramp Adjustment (up)
+            shooter.adjustRampPosition(0.05);
+        }
+
+        if(gamepad2.dpadDownWasPressed()) { // Ramp Adjustment (down)
+            shooter.adjustRampPosition(-0.05);
+        }
+
         if(gamepad2.left_trigger > 0.1) { // Shooting controls (transfer)
             transfer.setMotorState(Transfer.MotorState.REVERSE);
+            transfer.setServoState(Transfer.ServoState.REVERSE);
         } else if(gamepad2.right_trigger > 0.1) {
             transfer.setMotorState(Transfer.MotorState.FORWARD);
+            transfer.setServoState(Transfer.ServoState.FORWARD);
+            transfer.setBlockerState(Transfer.BlockerState.CLEAR);
         } else {
             transfer.setMotorState(Transfer.MotorState.STOP);
+            transfer.setServoState(Transfer.ServoState.STOP);
+            transfer.setBlockerState(Transfer.BlockerState.BLOCKED);
         }
 
         // Telemetry

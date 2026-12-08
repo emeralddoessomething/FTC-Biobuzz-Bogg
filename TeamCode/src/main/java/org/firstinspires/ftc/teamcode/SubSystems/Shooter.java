@@ -38,6 +38,9 @@ public class Shooter {
     public static double d = 0.0;
     public static double f = 0.0;
 
+    private double rpmAdjustment = 0.0;
+    private double rampPositionAdjustment = 0.0;
+
     public Shooter(HardwareMap hardwareMap) {
         String upperHardwareMapName = "upperFlywheel";
         DcMotorEx.Direction upperDirection = DcMotorSimple.Direction.FORWARD;
@@ -49,6 +52,7 @@ public class Shooter {
         pprAtOutputShaft = 28; // 6k rpm
 
         String rampHardwareMapName = "ramp";
+        rampServo = hardwareMap.get(Servo.class, rampHardwareMapName);
         rampServo.scaleRange(rampBottomPositionalLimit, rampTopPositionalLimit);
 
         upperFlywheel = hardwareMap.get(DcMotorEx.class, upperHardwareMapName);
@@ -95,6 +99,10 @@ public class Shooter {
         targetRpm += bumpAmount;
     }
 
+    public void adjustRampPosition(double adjustmentAmount) {
+        rampPositionAdjustment += adjustmentAmount;
+    }
+
     public boolean isReady() {
         return (Math.abs(getCurrentRpm() - targetRpm) <= 20) && targetRpm != 0;
     }
@@ -122,6 +130,7 @@ public class Shooter {
         rampServo.setPosition(rampPosition);
     }
 
+    @Deprecated
     public void bumpRampPosition(double bumpAmount) { // todo - test, make sure these limits are correct for keeping the rampPosition double correct
         if(!((rampPosition + bumpAmount) < rampBottomPositionalLimit || (rampPosition + bumpAmount) > rampTopPositionalLimit)) {
             rampPosition += bumpAmount;
@@ -144,7 +153,8 @@ public class Shooter {
         double rampPosition = rampLut.get(distanceInchesToHive);
 
         this.rampPosition = rampPosition;
-        rampServo.setPosition(rampPosition);
+        double adjustedRampPosition = clamp(this.rampPosition + rampPositionAdjustment, 0.0, 1.0);
+        rampServo.setPosition(adjustedRampPosition);
     }
 
     public Servo getRampServo() {
