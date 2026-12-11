@@ -58,6 +58,7 @@ public class FlywheelTest extends OpMode {
     public void loop() {
         shooter.update();
         shooter.updateControllerConstants();
+        transferToggle.update(gamepad1.a);
 
         joinedTelemetry.addLine("Current RPM: " + shooter.getCurrentRpm());
         joinedTelemetry.addLine("Target RPM: " + shooter.getTargetRpm());
@@ -70,6 +71,23 @@ public class FlywheelTest extends OpMode {
 
         if(gamepad1.leftBumperWasPressed()) {
             shooter.bumpRpm(-100);
+        }
+
+        if(gamepad1.dpad_up) {
+            transfer.setMotorState(Transfer.MotorState.FORWARD);
+            transfer.setServoState(Transfer.ServoState.FORWARD);
+        } else if(gamepad1.dpad_down) {
+            transfer.setMotorState(Transfer.MotorState.REVERSE);
+            transfer.setServoState(Transfer.ServoState.REVERSE);
+        } else if(gamepad1.dpad_right) {
+            transfer.setMotorState(Transfer.MotorState.STOP);
+            transfer.setServoState(Transfer.ServoState.STOP);
+        }
+
+        if(transferToggle.isEnabled()) {
+            transfer.setBlockerState(Transfer.BlockerState.CLEAR);
+        } else {
+            transfer.setBlockerState(Transfer.BlockerState.BLOCKED);
         }
 
         double y = -gamepad1.left_stick_y;

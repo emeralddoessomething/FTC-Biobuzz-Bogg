@@ -7,7 +7,6 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.seattlesolvers.solverslib.hardware.motors.Motor;
 
 @Configurable
 public class Transfer {
@@ -25,8 +24,8 @@ public class Transfer {
 
     Servo blockerServo;
     BlockerState blockerState;
-    public static double blockingPosition = 0.0;
-    public static double clearPosition = 0.0;
+    public static double blockingPosition = 0.8;
+    public static double clearPosition = 0.2;
 
 
     public enum MotorState {
@@ -48,16 +47,21 @@ public class Transfer {
 
     public Transfer(HardwareMap hardwareMap) {
         String kickerHardwareMapName = "kicker";
-        DcMotorSimple.Direction kickerDirection = DcMotorSimple.Direction.FORWARD;
+        DcMotorSimple.Direction kickerDirection = DcMotorSimple.Direction.REVERSE;
         transferServo = hardwareMap.get(CRServo.class, kickerHardwareMapName);
         transferServo.setDirection(kickerDirection);
 
         String motorHardwareMapName = "transfer";
-        DcMotorSimple.Direction motorDirection = DcMotorSimple.Direction.FORWARD;
+        DcMotorSimple.Direction motorDirection = DcMotorSimple.Direction.REVERSE;
         DcMotorEx.ZeroPowerBehavior motorZeroPowerBehaviour = DcMotor.ZeroPowerBehavior.BRAKE;
         transferMotor = hardwareMap.get(DcMotor.class, motorHardwareMapName);
         transferMotor.setDirection(motorDirection);
         transferMotor.setZeroPowerBehavior(motorZeroPowerBehaviour);
+
+        String blockerHardwareMapName = "blocker";
+        Servo.Direction blockerDirection = Servo.Direction.FORWARD;
+        blockerServo = hardwareMap.get(Servo.class, blockerHardwareMapName);
+        blockerServo.setDirection(blockerDirection);
     }
 
     public void setMotorState(MotorState motorState) {
@@ -84,7 +88,7 @@ public class Transfer {
                 transferServo.setPower(servoForwardsSpeed);
                 break;
             case REVERSE:
-                transferServo.setPower(motorBackwardsSpeed);
+                transferServo.setPower(servoBackwardsSpeed);
                 break;
             case STOP:
                 transferServo.setPower(servoStoppedSpeed);
@@ -93,6 +97,8 @@ public class Transfer {
     }
 
     public void setBlockerState(BlockerState blockerState) {
+        this.blockerState = blockerState;
+
         switch(blockerState) {
             case CLEAR:
                 blockerServo.setPosition(clearPosition);
@@ -113,5 +119,9 @@ public class Transfer {
 
     public BlockerState getBlockerState() {
         return blockerState;
+    }
+
+    public Servo getBlockerServo() {
+        return blockerServo;
     }
 }

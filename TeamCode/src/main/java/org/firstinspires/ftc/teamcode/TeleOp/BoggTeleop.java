@@ -234,7 +234,7 @@ public class BoggTeleop extends OpMode {
             shooter.adjustRampPosition(-0.05);
         }
 
-        if(gamepad2.left_trigger > 0.1) { // Shooting controls (transfer)
+        if(gamepad2.left_trigger > 0.1) { // Transfer and Blocker Controls
             transfer.setMotorState(Transfer.MotorState.REVERSE);
             transfer.setServoState(Transfer.ServoState.REVERSE);
         } else if(gamepad2.right_trigger > 0.1) {

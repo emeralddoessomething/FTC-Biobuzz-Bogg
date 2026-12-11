@@ -8,13 +8,17 @@
       <goBILDA5202SeriesMotor name="fr" port="2"/>
       <goBILDA5202SeriesMotor name="br" port="3"/>
       <Servo name="light" port="0"/>
+      <ContinuousRotationServo name="kicker" port="1"/>
+      <Servo name="blocker" port="2"/>
+      <Servo name="ramp" port="3"/>
       <goBILDAPinpoint name="pinpoint" port="0" bus="1"/>
       <goBILDAPrism name="prism" port="0" bus="2" />
     </LynxModule>
     <LynxModule name="Expansion Hub 2" port="2">
-      <goBILDA5202SeriesMotor name="flywheel" port="0"/>
-      <goBILDA5202SeriesMotor name="intake" port="1"/>
-      <goBILDA5202SeriesMotor name="transfer" port="2"/>
+      <goBILDA5202SeriesMotor name="lowerFlywheel" port="0"/>
+      <goBILDA5202SeriesMotor name="upperFlywheel" port="1"/>
+      <goBILDA5202SeriesMotor name="intake" port="2"/>
+      <goBILDA5202SeriesMotor name="transfer" port="3"/>
     </LynxModule>
   </LynxUsbDevice>
   <Webcam name="webcam" serialNumber="01.00.00"/>

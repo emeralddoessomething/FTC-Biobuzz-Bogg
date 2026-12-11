@@ -13,7 +13,7 @@ public class ShooterTest extends OpMode {
     public void init() {
         shooter = new Shooter(hardwareMap);
 
-        shooter.setTargetRpm(1000);
+        shooter.setTargetRpm(0);
     }
 
     @Override

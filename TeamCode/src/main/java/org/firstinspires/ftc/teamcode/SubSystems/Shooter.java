@@ -29,24 +29,24 @@ public class Shooter {
     private double pprAtOutputShaft;
 
     private Servo rampServo;
-    public static double rampBottomPositionalLimit = 0.0;
-    public static double rampTopPositionalLimit = 0.0;
+    public static double rampBottomPositionalLimit = 0;
+    public static double rampTopPositionalLimit = 0.55;
     private double rampPosition = 0.0;
 
-    public static double p = 0.1;
+    public static double p = 0.001;
     public static double i = 0.0;
     public static double d = 0.0;
-    public static double f = 0.0;
+    public static double f = 0.00019;
 
     private double rpmAdjustment = 0.0;
     private double rampPositionAdjustment = 0.0;
 
     public Shooter(HardwareMap hardwareMap) {
         String upperHardwareMapName = "upperFlywheel";
-        DcMotorEx.Direction upperDirection = DcMotorSimple.Direction.FORWARD;
+        DcMotorEx.Direction upperDirection = DcMotorSimple.Direction.REVERSE;
 
         String lowerHardwareMapName = "lowerFlywheel";
-        DcMotorEx.Direction lowerDirection = DcMotorSimple.Direction.REVERSE;
+        DcMotorEx.Direction lowerDirection = DcMotorSimple.Direction.FORWARD;
 
         DcMotorEx.ZeroPowerBehavior zeroPowerBehavior = DcMotor.ZeroPowerBehavior.FLOAT;
         pprAtOutputShaft = 28; // 6k rpm
@@ -109,7 +109,7 @@ public class Shooter {
 
     public void update() {
         calculateRpm();
-        double controllerOutput = clamp(controller.update(currentRpm, targetRpm), 0, 1);
+        double controllerOutput = clamp(controller.update(currentRpm, targetRpm), -1, 1);
         upperFlywheel.setPower(controllerOutput);
         lowerFlywheel.setPower(controllerOutput);
     }
