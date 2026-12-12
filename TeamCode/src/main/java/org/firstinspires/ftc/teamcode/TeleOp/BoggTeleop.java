@@ -71,11 +71,14 @@ public class BoggTeleop extends OpMode {
             DriveUtil.headingLockMethod = DriveUtil.HeadingLockMethod.APRILTAG;
         } else {
             follower.setPose(TransferClass.robotPose);
+            telemetry.addLine(HtmlTelemetryUtil.constructString(HtmlTelemetryUtil.Size.h2, HtmlTelemetryUtil.Colors.green, "Found Transfer Pose"));
         }
 
         if(TransferClass.alliance == null) {
             telemetry.addLine(HtmlTelemetryUtil.constructString(HtmlTelemetryUtil.Size.h1, HtmlTelemetryUtil.Colors.red, "Transfer Alliance is Null"));
             telemetry.addLine(HtmlTelemetryUtil.constructString(HtmlTelemetryUtil.Size.h2, HtmlTelemetryUtil.Colors.yellow, "Locking to All Hives+Tags"));
+        } else {
+            telemetry.addLine(HtmlTelemetryUtil.constructString(HtmlTelemetryUtil.Size.h2, HtmlTelemetryUtil.Colors.green, "Found Transfer Alliance"));
         }
 
         // Subsystems
@@ -117,6 +120,8 @@ public class BoggTeleop extends OpMode {
 
         // Heading Locking
         headingLock = new HeadingLock(hardwareMap, follower);
+
+        telemetry.addLine("Finished Init...");
 
         telemetry.update();
     }
