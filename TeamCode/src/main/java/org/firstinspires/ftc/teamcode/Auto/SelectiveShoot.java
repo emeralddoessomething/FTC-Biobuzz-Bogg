@@ -50,6 +50,10 @@ public class SelectiveShoot extends OpMode {
     private Wait wait = new Wait();
     private int step = 0;
 
+    public static double blockerOpenTime = 2.0;
+    public static double blockerJitterCloseTime = 0.5;
+    public static double blockerJitterOpenTime = 0.5;
+
     private boolean aprilTagWaitStarted = false;
     private boolean expectedAprilTagFound = false;
 
@@ -159,7 +163,6 @@ public class SelectiveShoot extends OpMode {
             TransferClass.alliance = TransferClass.Alliance.RED;
 
             SelectiveShoot.RedPositions pos = prompter.get("position");
-            SelectiveShoot.RedParking park = prompter.get("parkingPosition");
             boolean garden = prompter.get("intakeFromGarden");
 
             if (pos == RedPositions.RED_AUDIENCE_DEFAULT_UP) {
@@ -177,19 +180,11 @@ public class SelectiveShoot extends OpMode {
                     pathQueue.offer(GardenPaths.redAudienceToRedGarden);
                     pathQueue.offer(GardenPaths.ramRedGarden);
                     pathQueue.offer(line(redGardenEnd, redAudienceShoot).linear(redGardenEnd, redAudienceShoot));
-                    pathQueue.offer(park == RedParking.RED_CORNER_PARKING ? ParkingPaths.redAudienceToCornerRedPark : ParkingPaths.redAudienceToExposedRedPark);
                 } else if (pos == RedPositions.RED_SCORING_DEFAULT_DOWN) {
                     pathQueue.offer(GardenPaths.redScoringToRedGarden);
                     pathQueue.offer(GardenPaths.ramRedGarden);
 //                    pathQueue.offer(line(redGardenEnd, redScoringShoot).linear(redGardenEnd, redScoringShoot)); // todo - broken FIX
                     pathQueue.offer(GardenPaths.redGardenToRedScoring);
-                    pathQueue.offer(park == RedParking.RED_CORNER_PARKING ? ParkingPaths.redScoringToCornerRedPark : ParkingPaths.redScoringToExposedRedPark);
-                }
-            } else {
-                if (pos == RedPositions.RED_AUDIENCE_DEFAULT_UP) {
-                    pathQueue.offer(park == RedParking.RED_CORNER_PARKING ? ParkingPaths.redAudienceToCornerRedPark : ParkingPaths.redAudienceToExposedRedPark);
-                } else if (pos == RedPositions.RED_SCORING_DEFAULT_DOWN) {
-                    pathQueue.offer(park == RedParking.RED_CORNER_PARKING ? ParkingPaths.redScoringToCornerRedPark : ParkingPaths.redScoringToExposedRedPark);
                 }
             }
 
@@ -197,7 +192,6 @@ public class SelectiveShoot extends OpMode {
             TransferClass.alliance = TransferClass.Alliance.BLUE;
 
             SelectiveShoot.BluePositions pos = prompter.get("position");
-            SelectiveShoot.BlueParking park = prompter.get("parkingPosition");
             boolean garden = prompter.get("intakeFromGarden");
 
             if (pos == BluePositions.BLUE_AUDIENCE_DEFAULT_DOWN) {
@@ -216,18 +210,10 @@ public class SelectiveShoot extends OpMode {
                     pathQueue.offer(GardenPaths.ramBlueGarden);
 //                    pathQueue.offer(line(blueGardenEnd, blueAudienceShoot).linear(blueGardenEnd, blueAudienceShoot)); // todo - broken FIX
                     pathQueue.offer(GardenPaths.blueGardenToBlueAudience);
-                    pathQueue.offer(park == BlueParking.BLUE_CORNER_PARKING ? ParkingPaths.blueAudienceToCornerBluePark : ParkingPaths.blueAudienceToExposedBluePark);
                 } else if (pos == BluePositions.BLUE_SCORING_DEFAULT_UP) {
                     pathQueue.offer(GardenPaths.blueScoringToBlueGarden);
                     pathQueue.offer(GardenPaths.ramBlueGarden);
                     pathQueue.offer(line(blueGardenEnd, blueScoringShoot).linear(blueGardenEnd, blueScoringShoot));
-                    pathQueue.offer(park == BlueParking.BLUE_CORNER_PARKING ? ParkingPaths.blueScoringToCornerBluePark : ParkingPaths.blueScoringToExposedBluePark);
-                }
-            } else {
-                if (pos == BluePositions.BLUE_AUDIENCE_DEFAULT_DOWN) {
-                    pathQueue.offer(park == BlueParking.BLUE_CORNER_PARKING ? ParkingPaths.blueAudienceToCornerBluePark : ParkingPaths.blueAudienceToExposedBluePark);
-                } else if (pos == BluePositions.BLUE_SCORING_DEFAULT_UP) {
-                    pathQueue.offer(park == BlueParking.BLUE_CORNER_PARKING ? ParkingPaths.blueAudienceToCornerBluePark : ParkingPaths.blueAudienceToExposedBluePark);
                 }
             }
         }
@@ -256,6 +242,9 @@ public class SelectiveShoot extends OpMode {
         expectedAprilTagFound = false;
 
         shooter.getControllerObject().reset();
+
+        transfer.setMotorState(Transfer.MotorState.STOP);
+        transfer.setBlockerState(Transfer.BlockerState.BLOCKED);
     }
 
     @Override
@@ -266,6 +255,7 @@ public class SelectiveShoot extends OpMode {
         TransferClass.setRobotPose(follower.pose());
 
         shooter.update();
+        shooter.automaticRampUpdate(follower.pose());
 
 //        telemetry.addLine("Target RPM: " + shooter.getTargetRpm());
 //        telemetry.addLine("Current RPM: " + shooter.getCurrentRpm());
@@ -276,6 +266,7 @@ public class SelectiveShoot extends OpMode {
             case -2:
                 telemetry.addLine("Autoparking...");
                 transfer.setMotorState(Transfer.MotorState.STOP);
+                transfer.setBlockerState(Transfer.BlockerState.BLOCKED);
                 intake.setState(Intake.State.STOP);
                 shooter.setTargetRpm(0);
 
@@ -285,6 +276,8 @@ public class SelectiveShoot extends OpMode {
                 break;
             case -1:
                 transfer.setMotorState(Transfer.MotorState.STOP);
+                transfer.setServoState(Transfer.ServoState.STOP);
+                transfer.setBlockerState(Transfer.BlockerState.BLOCKED);
                 intake.setState(Intake.State.STOP);
                 shooter.setTargetRpm(0);
 
@@ -339,10 +332,11 @@ public class SelectiveShoot extends OpMode {
             case 2:
                 if (!follower.isBusy()) {
                     if (shooter.isReady()) {
-                        telemetry.addLine("Shooting... (Running transfer and intake)");
+                        telemetry.addLine("Shooting... (Opening blocker & running transfer/intake)");
                         transfer.setMotorState(Transfer.MotorState.FORWARD);
+                        transfer.setServoState(Transfer.ServoState.FORWARD);
                         intake.setState(Intake.State.INTAKE);
-                        telemetry.addLine("Shooting... (Waiting 2s)");
+                        transfer.setBlockerState(Transfer.BlockerState.CLEAR);
                         nextStep();
                     } else {
                         telemetry.addLine("Shooting... (Waiting for speed)");
@@ -352,37 +346,61 @@ public class SelectiveShoot extends OpMode {
                 }
                 break;
             case 3:
-                if(wait.waitSeconds(2.0)) {
-                    telemetry.addLine("Picking next path...");
+                telemetry.addLine("Shooting... (Main shot - Blocker CLEAR: " + Round.round(stepTimer.seconds(), 2) + "s / " + blockerOpenTime + "s)");
+                if (stepTimer.seconds() >= blockerOpenTime) {
+                    transfer.setBlockerState(Transfer.BlockerState.BLOCKED);
                     nextStep();
                 }
                 break;
             case 4:
-                follower.follow(pathQueue.poll());
-                transfer.setMotorState(Transfer.MotorState.STOP);
-
-                if(!(boolean) prompter.get("intakeFromGarden")) {
-                    telemetry.addLine("Parking");
-                    intake.setState(Intake.State.STOP);
-                    shooter.setTargetRpm(0);
-                } else {
-                    telemetry.addLine("Navigating to garden");
+                telemetry.addLine("Shooting... (Jitter close - Blocker BLOCKED: " + Round.round(stepTimer.seconds(), 2) + "s / " + blockerJitterCloseTime + "s)");
+                if (stepTimer.seconds() >= blockerJitterCloseTime) {
+                    transfer.setBlockerState(Transfer.BlockerState.CLEAR);
+                    nextStep();
                 }
-
-                nextStep();
                 break;
             case 5:
-                if(!follower.isBusy()) {
-                    if(prompter.get("intakeFromGarden")) {
-                        telemetry.addLine("Ramming to garden");
-                        follower.follow(pathQueue.poll());
-                        nextStep();
-                    } else {
-                        nextStep(-1);
-                    }
+                telemetry.addLine("Shooting... (Jitter open - Blocker CLEAR: " + Round.round(stepTimer.seconds(), 2) + "s / " + blockerJitterOpenTime + "s)");
+                if (stepTimer.seconds() >= blockerJitterOpenTime) {
+                    transfer.setBlockerState(Transfer.BlockerState.BLOCKED);
+                    nextStep();
                 }
                 break;
             case 6:
+                if (!(boolean) prompter.get("intakeFromGarden")) {
+                    telemetry.addLine("Parking... (Dynamic)");
+                    follower.follow(weaverUtil.returnPathAvoidingHive(follower.pose(), getSelectedParkingPose(), HeadingPolicy.LOCKED));
+                    intake.setState(Intake.State.STOP);
+                    transfer.setMotorState(Transfer.MotorState.STOP);
+                    transfer.setServoState(Transfer.ServoState.STOP);
+                    shooter.setTargetRpm(0);
+                    nextStep(15);
+                } else {
+                    telemetry.addLine("Navigating to garden");
+                    follower.follow(pathQueue.poll());
+                    intake.setState(Intake.State.OUTTAKE);
+                    nextStep();
+                }
+                break;
+            case 7:
+                if(!follower.isBusy()) {
+                    if(prompter.get("intakeFromGarden")) {
+                        telemetry.addLine("Ramming to garden");
+                        intake.setState(Intake.State.INTAKE);
+                        follower.follow(pathQueue.poll());
+                        nextStep();
+                    } else {
+                        telemetry.addLine("Parking... (Dynamic)");
+                        follower.follow(weaverUtil.returnPathAvoidingHiveBase(follower.pose(), getSelectedParkingPose(), HeadingPolicy.LOCKED));
+                        intake.setState(Intake.State.STOP);
+                        transfer.setMotorState(Transfer.MotorState.STOP);
+                        transfer.setServoState(Transfer.ServoState.STOP);
+                        shooter.setTargetRpm(0);
+                        nextStep(15);
+                    }
+                }
+                break;
+            case 8:
                 if(!follower.isBusy() || stepTimer.seconds() >= 2) {
                     telemetry.addLine("Navigating back to shooting position");
                     follower.follow(pathQueue.poll());
@@ -391,10 +409,10 @@ public class SelectiveShoot extends OpMode {
                 break;
             case 99:
                 if(!follower.isBusy()) {
-                    nextStep(7);
+                    nextStep(9);
                 }
                 break;
-            case 7:
+            case 9:
                 boolean hiveTipped = true;
 
                 if (prompter.get("aprilTagOtherSide")) {
@@ -427,40 +445,16 @@ public class SelectiveShoot extends OpMode {
 
                         if (pos == BluePositions.BLUE_AUDIENCE_DEFAULT_DOWN) {
                             pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(follower.pose(), blueScoringShoot, HeadingPolicy.LOCKED));
-
-                            if (prompter.get("parkingPosition") == BlueParking.BLUE_EXPOSED_PARKING) {
-                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(blueScoringShoot, exposedBluePark, HeadingPolicy.LOCKED));
-                            } else if (prompter.get("parkingPosition") == BlueParking.BLUE_CORNER_PARKING) {
-                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(blueScoringShoot, cornerBluePark, HeadingPolicy.LOCKED));
-                            }
                         } else if (pos == BluePositions.BLUE_SCORING_DEFAULT_UP) {
                             pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(follower.pose(), blueAudienceShoot, HeadingPolicy.LOCKED));
-
-                            if (prompter.get("parkingPosition") == BlueParking.BLUE_EXPOSED_PARKING) {
-                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(blueAudienceShoot, exposedBluePark, HeadingPolicy.LOCKED));
-                            } else if (prompter.get("parkingPosition") == BlueParking.BLUE_CORNER_PARKING) {
-                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(blueAudienceShoot, cornerBluePark, HeadingPolicy.LOCKED));
-                            }
                         }
                     } else if (prompter.get("alliance") == SelectiveShoot.Alliance.RED) {
                         SelectiveShoot.RedPositions pos = prompter.get("position");
 
                         if (pos == RedPositions.RED_AUDIENCE_DEFAULT_UP) {
                             pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(follower.pose(), redScoringShoot, HeadingPolicy.LOCKED));
-
-                            if (prompter.get("parkingPosition") == RedParking.RED_EXPOSED_PARKING) {
-                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(redScoringShoot, exposedRedPark, HeadingPolicy.LOCKED));
-                            } else if (prompter.get("parkingPosition") == RedParking.RED_CORNER_PARKING) {
-                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(redScoringShoot, cornerRedPark, HeadingPolicy.LOCKED));
-                            }
                         } else if (pos == RedPositions.RED_SCORING_DEFAULT_DOWN) {
                             pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(follower.pose(), redAudienceShoot, HeadingPolicy.LOCKED));
-
-                            if (prompter.get("parkingPosition") == RedParking.RED_EXPOSED_PARKING) {
-                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(redAudienceShoot, exposedRedPark, HeadingPolicy.LOCKED));
-                            } else if (prompter.get("parkingPosition") == RedParking.RED_CORNER_PARKING) {
-                                pathQueue.offer(weaverUtil.returnPathAvoidingHiveBase(redAudienceShoot, cornerRedPark, HeadingPolicy.LOCKED));
-                            }
                         }
                     }
 
@@ -468,34 +462,55 @@ public class SelectiveShoot extends OpMode {
                     nextStep();
                 }
                 break;
-            case 8:
+            case 10:
                 if (!follower.isBusy() && follower.tangentialVelocity() <= 0.05) { // todo - change velocity? in/s
                     if (shooter.isReady()) {
-                        telemetry.addLine("Shooting... (Running transfer and intake)");
+                        telemetry.addLine("Shooting 2... (Opening blocker & running transfer/intake)");
                         transfer.setMotorState(Transfer.MotorState.FORWARD);
                         intake.setState(Intake.State.INTAKE);
+                        transfer.setBlockerState(Transfer.BlockerState.CLEAR);
                         nextStep();
                     }
                 }
                 break;
-            case 9:
-                if(wait.waitSeconds(2.0)) {
-                    telemetry.addLine("Parking");
+            case 11:
+                telemetry.addLine("Shooting 2... (Main shot - Blocker CLEAR: " + Round.round(stepTimer.seconds(), 2) + "s / " + blockerOpenTime + "s)");
+                if (stepTimer.seconds() >= blockerOpenTime) {
+                    transfer.setBlockerState(Transfer.BlockerState.BLOCKED);
                     nextStep();
                 }
                 break;
-            case 10:
-                follower.follow(pathQueue.poll());
+            case 12:
+                telemetry.addLine("Shooting 2... (Jitter close - Blocker BLOCKED: " + Round.round(stepTimer.seconds(), 2) + "s / " + blockerJitterCloseTime + "s)");
+                if (stepTimer.seconds() >= blockerJitterCloseTime) {
+                    transfer.setBlockerState(Transfer.BlockerState.CLEAR);
+                    nextStep();
+                }
+                break;
+            case 13:
+                telemetry.addLine("Shooting 2... (Jitter open - Blocker CLEAR: " + Round.round(stepTimer.seconds(), 2) + "s / " + blockerJitterOpenTime + "s)");
+                if (stepTimer.seconds() >= blockerJitterOpenTime) {
+                    transfer.setBlockerState(Transfer.BlockerState.BLOCKED);
+                    nextStep();
+                }
+                break;
+            case 14:
+                telemetry.addLine("Navigating to parking dynamically from live pose");
+                follower.follow(weaverUtil.returnPathAvoidingHiveBase(follower.pose(), getSelectedParkingPose(), HeadingPolicy.LOCKED));
+                intake.setState(Intake.State.STOP);
+                transfer.setMotorState(Transfer.MotorState.STOP);
+                transfer.setServoState(Transfer.ServoState.STOP);
+                shooter.setTargetRpm(0);
                 nextStep();
                 break;
-            case 11:
+            case 15:
                 if(!follower.isBusy()) {
                     nextStep(-1);
                 }
                 break;
         }
 
-        if(autoTimer.seconds() >= 25 && (boolean) prompter.get("timeAutoPark") && step != -2 && getSelectedParkingPose().distance(follower.pose()) > 5) {
+        if(autoTimer.seconds() >= 27 && (boolean) prompter.get("timeAutoPark") && step != -2 && getSelectedParkingPose().distance(follower.pose()) > 5) {
             follower.follow(weaverUtil.returnPathAvoidingHiveBase(follower.pose(), getSelectedParkingPose(), HeadingPolicy.LOCKED));
             nextStep(-2);
         }
@@ -511,10 +526,10 @@ public class SelectiveShoot extends OpMode {
 
         if (alliance == Alliance.RED) {
             RedPositions position = prompter.get("position");
-            return position == RedPositions.RED_AUDIENCE_DEFAULT_UP ? "RED AUDIENCE" : "RED SCORING";
+            return position == RedPositions.RED_AUDIENCE_DEFAULT_UP ? "RED SCORING" : "RED AUDIENCE";
         } else if(alliance == Alliance.BLUE) {
             BluePositions position = prompter.get("position");
-            return position == BluePositions.BLUE_AUDIENCE_DEFAULT_DOWN ? "BLUE AUDIENCE" : "BLUE SCORING";
+            return position == BluePositions.BLUE_AUDIENCE_DEFAULT_DOWN ? "BLUE SCORING" : "BLUE AUDIENCE";
         }
 
         return ""; // todo - ??? change?

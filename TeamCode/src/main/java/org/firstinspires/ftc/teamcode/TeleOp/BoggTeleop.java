@@ -49,7 +49,8 @@ public class BoggTeleop extends OpMode {
         SOLID_RED,
         SOLID_ORANGE,
         SOLID_YELLOW,
-        BLINK_GREEN
+        SOLID_GREEN,
+        TURBO
     }
     PrismState currentPrismState = PrismState.SOLID_PURPLE;
 
@@ -164,7 +165,7 @@ public class BoggTeleop extends OpMode {
         PrismState targetState;
 
         if (headingLockToggle.isEnabled()) {
-            targetState = PrismState.BLINK_GREEN;
+            targetState = PrismState.SOLID_GREEN;
         } else if (timeRemaining <= 5.0) {
             targetState = PrismState.SOLID_RED;
         } else if (timeRemaining <= 15.0) {
@@ -191,7 +192,7 @@ public class BoggTeleop extends OpMode {
                 case SOLID_ORANGE:
                     prismDriver.loadAnimationsFromArtboard(GoBildaPrismDriver.Artboard.ARTBOARD_3);
                     break;
-                case BLINK_GREEN:
+                case SOLID_GREEN:
                     prismDriver.insertAndUpdateAnimation(GoBildaPrismDriver.LayerHeight.LAYER_1, greenSolid);
                     break;
             }

@@ -68,18 +68,18 @@ public class Shooter {
         controller = new PIDFController(p, i, d, f);
 
         // todo - lut
-//        rampLut.add();
-//        rampLut.add();
-//        rampLut.add();
-//        rampLut.add();
-//        rampLut.add();
-//        rampLut.add();
+        rampLut.add(13.63, 0.47);
+        rampLut.add(18.59, 0.37);
+        rampLut.add(25.31, 0.17);
+        rampLut.add(33.72, 0);
+        rampLut.add(39.6, 0);
+        rampLut.add(46, 0);
 //        rampLut.add();
 //        rampLut.add();
 //        rampLut.add();
 //        rampLut.add();
 //
-//        rampLut.createLUT();
+        rampLut.createLUT();
     }
 
     public void setTargetRpm(double targetRpm) {
@@ -153,8 +153,8 @@ public class Shooter {
         double rampPosition = rampLut.get(distanceInchesToHive);
 
         this.rampPosition = rampPosition;
-        double adjustedRampPosition = clamp(this.rampPosition + rampPositionAdjustment, 0.0, 1.0);
-        rampServo.setPosition(adjustedRampPosition);
+//        double adjustedRampPosition = clamp(this.rampPosition + rampPositionAdjustment, rampBottomPositionalLimit, rampTopPositionalLimit);
+        rampServo.setPosition(rampPosition);
     }
 
     public Servo getRampServo() {

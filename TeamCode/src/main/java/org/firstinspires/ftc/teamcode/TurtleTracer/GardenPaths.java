@@ -16,14 +16,14 @@ public class GardenPaths {
     );
 
     public static Path ramBlueGarden = line(
-        poseFactory.of(132.000, 129.000, 0.0),
+        poseFactory.of(132.000, 124.000, 0.0),
         poseFactory.of(132.000, 132.000, 0.0))
         .constant(Math.toRadians(90)
     );
 
     public static Path redAudienceToRedGarden = line(
         poseFactory.of(60.000, 36.000, 0.0),
-        poseFactory.of(12.000, 15.000, 0.0))
+        poseFactory.of(12.000, 20.000, 0.0))
         .linear(Math.toRadians(90), Math.toRadians(-90)
     );
 
@@ -31,13 +31,13 @@ public class GardenPaths {
         poseFactory.of(60.000, 108.000, 0.0),
         poseFactory.of(13.353, 109.928, 0.0),
         poseFactory.of(32.757, 48.298, 0.0),
-        poseFactory.of(12.000, 15.000, 0.0))
+        poseFactory.of(12.000, 20.000, 0.0))
         .linear(Math.toRadians(-90), Math.toRadians(-90)
     );
 
     public static Path blueScoringToBlueGarden = line(
         poseFactory.of(84.000, 108.000, 0.0),
-        poseFactory.of(132.000, 129.000, 0.0))
+        poseFactory.of(132.000, 124.000, 0.0))
         .linear(Math.toRadians(-90), Math.toRadians(90)
     );
 
@@ -45,7 +45,7 @@ public class GardenPaths {
         poseFactory.of(84.000, 36.000, 0.0),
         poseFactory.of(126.961, 29.488, 0.0),
         poseFactory.of(112.558, 98.761, 0.0),
-        poseFactory.of(132.000, 129.000, 0.0))
+        poseFactory.of(132.000, 124.000, 0.0))
         .linear(Math.toRadians(90), Math.toRadians(90)
     );
 

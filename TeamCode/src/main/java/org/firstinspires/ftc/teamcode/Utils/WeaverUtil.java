@@ -15,7 +15,8 @@ public class WeaverUtil {
     private PolygonZone underHive = new PolygonZone(new Point(49, 52), new Point(49, 92), new Point(95, 92), new Point(95, 52));
 
     public WeaverUtil(double robotWidth, double robotLength) {
-        double clearance = 2; // Inches
+        double clearance = 4
+                ; // Inches
 
         Weaver.setConfig(new PathConfig()
             .robotWidth(robotWidth)
