@@ -240,6 +240,10 @@ public class BoggTeleop extends OpMode {
             shooter.adjustRampPosition(-0.05);
         }
 
+        if(gamepad2.dpadLeftWasPressed()) {
+            shooter.setRampAdjustment(0);
+        }
+
         if(gamepad2.left_trigger > 0.1) { // Transfer and Blocker Controls
             transfer.setMotorState(Transfer.MotorState.REVERSE);
             transfer.setServoState(Transfer.ServoState.REVERSE);
@@ -280,6 +284,8 @@ public class BoggTeleop extends OpMode {
         }
 
         telemetry.addLine(headingLockingToReturn);
+
+        telemetry.addLine(HtmlTelemetryUtil.constructString(HtmlTelemetryUtil.Size.h1, "Ramp Adjustment: " + shooter.getRampAdjustment()));
 
         telemetry.update();
 

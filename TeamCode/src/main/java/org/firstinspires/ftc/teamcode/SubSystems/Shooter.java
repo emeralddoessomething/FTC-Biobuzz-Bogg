@@ -153,8 +153,16 @@ public class Shooter {
         double rampPosition = rampLut.get(distanceInchesToHive);
 
         this.rampPosition = rampPosition;
-//        double adjustedRampPosition = clamp(this.rampPosition + rampPositionAdjustment, rampBottomPositionalLimit, rampTopPositionalLimit);
-        rampServo.setPosition(rampPosition);
+        double adjustedRampPosition = clamp(this.rampPosition + rampPositionAdjustment, 0, 1);
+        rampServo.setPosition(adjustedRampPosition);
+    }
+
+    public double getRampAdjustment() {
+        return rampPositionAdjustment;
+    }
+
+    public void setRampAdjustment(double adjustment) {
+        this.rampPositionAdjustment = adjustment;
     }
 
     public Servo getRampServo() {
