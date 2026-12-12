@@ -24,7 +24,6 @@ import org.firstinspires.ftc.teamcode.SubSystems.Intake;
 import org.firstinspires.ftc.teamcode.SubSystems.Shooter;
 import org.firstinspires.ftc.teamcode.SubSystems.Transfer;
 import org.firstinspires.ftc.teamcode.TurtleTracer.GardenPaths;
-import org.firstinspires.ftc.teamcode.TurtleTracer.ParkingPaths;
 import org.firstinspires.ftc.teamcode.Utils.HeadingLock;
 import org.firstinspires.ftc.teamcode.Utils.Prism.GoBildaPrismDriver;
 import org.firstinspires.ftc.teamcode.Utils.Round;
@@ -299,14 +298,14 @@ public class SelectiveShoot extends OpMode {
                 }
 
                 List<AprilTagDetection> detections = headingLock.getAprilTagProcessor().getDetections();
-                String expectedClusterName = getExpectedAprilTagClusterName();
+                String oppositeApriltagClusterName = getOppositeAprilTagClusterName();
 
                 if (detections != null) {
                     for (AprilTagDetection detection : detections) {
                         if (detection instanceof AprilTagClusterDetection) {
                             AprilTagClusterDetection cluster = (AprilTagClusterDetection) detection;
 
-                            if (cluster.metadata != null && expectedClusterName.equalsIgnoreCase(cluster.metadata.name) && detection.ftcPose != null && Math.abs(detection.ftcPose.roll) < 90.0) { // todo - CHANGE, maybe get rid of the roll test???
+                            if (cluster.metadata != null && oppositeApriltagClusterName.equalsIgnoreCase(cluster.metadata.name) && detection.ftcPose != null && Math.abs(detection.ftcPose.roll) < 90.0) { // todo - CHANGE, maybe get rid of the roll test???
                                 expectedAprilTagFound = true;
                                 break;
                             } // l o n g
@@ -317,7 +316,7 @@ public class SelectiveShoot extends OpMode {
                 double aprilTagTimeout = prompter.get("aprilTagTimeout");
                 boolean aprilTagTimedOut = stepTimer.seconds() >= aprilTagTimeout;
 
-                telemetry.addLine("Expected AprilTag cluster: " + expectedClusterName);
+                telemetry.addLine("Opposite AprilTag cluster: " + oppositeApriltagClusterName);
                 telemetry.addLine("Scorable target found: " + expectedAprilTagFound);
                 telemetry.addLine("AprilTag wait: " + Round.round(stepTimer.seconds(), 2) + "s / " + aprilTagTimeout + "s");
 
@@ -417,14 +416,14 @@ public class SelectiveShoot extends OpMode {
 
                 if (prompter.get("aprilTagOtherSide")) {
                     List<AprilTagDetection> detectionsAgain = headingLock.getAprilTagProcessor().getDetections();
-                    String expectedClusterNameAgain = getExpectedAprilTagClusterName();
+                    String oppositeClusterNameAgain = getOppositeAprilTagClusterName();
 
                     if (detectionsAgain != null) {
                         for (AprilTagDetection detection : detectionsAgain) {
                             if (detection instanceof AprilTagClusterDetection) {
                                 AprilTagClusterDetection cluster = (AprilTagClusterDetection) detection;
 
-                                if (cluster.metadata != null && expectedClusterNameAgain.equalsIgnoreCase(cluster.metadata.name) && detection.ftcPose != null && Math.abs(detection.ftcPose.roll) < 90.0) {
+                                if (cluster.metadata != null && oppositeClusterNameAgain.equalsIgnoreCase(cluster.metadata.name) && detection.ftcPose != null && Math.abs(detection.ftcPose.roll) < 90.0) {
                                     hiveTipped = false;
                                     break;
                                 }
@@ -521,7 +520,7 @@ public class SelectiveShoot extends OpMode {
         headingLock.getVisionPortal().close();
     }
 
-    private String getExpectedAprilTagClusterName() {
+    private String getOppositeAprilTagClusterName() {
         Alliance alliance = prompter.get("alliance");
 
         if (alliance == Alliance.RED) {
